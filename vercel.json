@@ -1,5 +1,6 @@
 {
   "framework": null,
+  "regions": ["sin1"],
   "buildCommand": "",
   "outputDirectory": "public",
   "functions": { "api/index.js": { "includeFiles": "{views,db}/**" } },
