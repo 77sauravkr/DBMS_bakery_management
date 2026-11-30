@@ -1,10 +1,7 @@
-<%- include('layout/header') %>
-
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title>Login</title>
-    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.6.9/angular.min.js"></script>
+    <title>Login - Happy Belly Bakes</title>
     <meta charset="utf-8" />
     <meta
       name="viewport"
@@ -42,6 +39,7 @@
                     <div class="center-wrap">
                       <div class="section text-center">
                         <h4 class="mb-4 pb-3">Log In</h4>
+                        <% if (error) { %><p class="form-error" role="alert"><%= error %></p><% } %>
                         <form action="/login" method="POST" id="loginForm">
                           <div class="form-group">
                             <input
@@ -64,15 +62,8 @@
                             <i class="input-icon uil uil-lock-alt"></i>
                           </div>
                           <button type="submit" class="btn mt-4">Login</button>
-                          <!-- <button type="submit" class="btn mt-4">
-                            Admin Login
-                          </button> -->
                         </form>
-                        <p class="mb-0 mt-4 text-center">
-                          <a href="/forgetpassword" class="link"
-                            >Forgot your password?</a
-                          >
-                        </p>
+                        <p class="mb-0 mt-4 text-center"><a href="/" class="link">Back to shop</a></p>
                       </div>
                     </div>
                   </div>
@@ -80,6 +71,7 @@
                     <div class="center-wrap">
                       <div class="section text-center">
                         <h4 class="mb-3 pb-3">Sign Up</h4>
+                        <p class="form-error" role="alert" id="registerError"></p>
                         <form id="registrationForm">
                           <div class="form-group">
                             <input
@@ -93,7 +85,7 @@
                           </div>
                           <div class="form-group mt-2">
                             <input
-                              type="number"
+                              type="tel"
                               class="form-style"
                               placeholder="Phone Number"
                               required
@@ -115,8 +107,9 @@
                             <input
                               type="password"
                               class="form-style"
-                              placeholder="Password"
+                              placeholder="Password (8+ characters)"
                               required
+                              minlength="8"
                               name="password"
                             />
                             <i class="input-icon uil uil-lock-alt"></i>
@@ -135,45 +128,6 @@
         </div>
       </div>
     </div>
-    <script>
-      document
-        .getElementById("registrationForm")
-        .addEventListener("submit", function (event) {
-          event.preventDefault(); // Prevent the default form submission
-
-          const formData = new FormData(this); // Get the form data
-
-          // Convert form data to JSON object
-          const userData = {};
-          formData.forEach((value, key) => {
-            userData[key] = value;
-          });
-
-          // Make HTTP POST request
-          fetch("/register", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(userData),
-          })
-            .then((response) => {
-              if (response.ok) {
-                // Registration successful
-                // Redirect the user to a login page or display a success message
-                alert("Registration successful");
-              } else {
-                // Registration failed
-                // Display an error message to the user
-              }
-            })
-            .catch((error) => {
-              console.error("Error:", error);
-              // Display an error message to the user
-            });
-        });
-    </script>
+    <script src="/js/register.js"></script>
   </body>
 </html>
-
-<%- include('layout/footer') %>

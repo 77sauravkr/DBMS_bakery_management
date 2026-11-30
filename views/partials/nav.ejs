@@ -1,0 +1,31 @@
+<header class="header" id="header">
+  <nav class="nav container">
+    <a href="/" class="nav__logo">Bakery</a>
+    <div class="nav__menu" id="nav-menu">
+      <ul class="nav__list">
+        <li class="nav__item"><a href="/#home" class="nav__link">Home</a></li>
+        <li class="nav__item"><a href="/#new" class="nav__link">New</a></li>
+        <li class="nav__item"><a href="/#about" class="nav__link">About Us</a></li>
+        <li class="nav__item"><a href="/#favorite" class="nav__link">Favorites</a></li>
+        <li class="nav__item"><a href="/#visit" class="nav__link">Location</a></li>
+        <li class="nav__item">
+          <a href="/cart" class="nav__link"><i class="bx bx-cart"></i> Cart <span class="cart-count" id="cartCount"></span></a>
+        </li>
+        <% if (user) { %>
+          <li class="nav__item"><a href="/orders" class="nav__link">My Orders</a></li>
+          <% if (user.isAdmin) { %><li class="nav__item"><a href="/admin" class="nav__link">Admin</a></li><% } %>
+          <li class="nav__item">
+            <form action="/logout" method="POST"><button class="nav__link nav__button" type="submit"><i class="bx bx-log-out"></i> Logout</button></form>
+          </li>
+        <% } else { %>
+          <li class="nav__item"><a href="/login" class="nav__link"><i class="bx bx-log-in"></i> Login</a></li>
+        <% } %>
+      </ul>
+      <div class="nav__close" id="nav-close"><i class="ri-close-line"></i></div>
+      <img src="/img/bread-4.png" alt="" class="nav__img-1" />
+      <img src="/img/bread-1.png" alt="" class="nav__img-2" />
+    </div>
+    <div class="nav__toggle" id="nav-toggle"><i class="ri-menu-line"></i></div>
+  </nav>
+</header>
+<div class="toast" id="toast" role="status">Added to cart</div>

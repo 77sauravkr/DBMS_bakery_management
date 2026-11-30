@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %> - Happy Belly Bakes</title>
+    <link rel="shortcut icon" href="/img/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/pages.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a href="/" class="brand">Happy Belly Bakes</a>
+      <nav>
+        <a href="/">Shop</a>
+        <a href="/cart">Cart</a>
+        <% if (user) { %>
+          <a href="/orders">My Orders</a>
+          <% if (user.isAdmin) { %><a href="/admin">Admin</a><% } %>
+          <form action="/logout" method="POST"><button type="submit" class="link">Logout</button></form>
+        <% } else { %>
+          <a href="/login">Login</a>
+        <% } %>
+      </nav>
+    </header>
+    <main>

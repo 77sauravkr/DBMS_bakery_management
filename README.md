@@ -1,54 +1,39 @@
-# DBMS Bakery Management
+# Happy Belly Bakes - DBMS Bakery Management
 
-A full-stack web application for managing a bakery, developed using EJS, JavaScript, CSS, and PostgreSQL. This project ensures seamless API integration and dynamic content rendering to enhance user experience.
+Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL.
 
 ## Features
 
-- **Responsive Design:** Fully responsive interface for optimal viewing on all devices.
-- **Dynamic Content Rendering:** Utilizes EJS for dynamic content rendering.
-- **Real-time Data Management:** PostgreSQL for managing and displaying real-time data.
-- **Efficient API Communication:** Uses Axios for smooth communication between the frontend and backend.
+- Shop page with product popup and a cart that persists in the browser
+- Sign up and login (bcrypt password hashes, signed cookie session)
+- Checkout with prices computed on the server inside a transaction
+- Order history for customers
+- Admin dashboard: totals, order status updates, price and availability
 
-## Technologies Used
+## Database
 
-- **Frontend:** EJS, CSS, JavaScript
-- **Backend:** Node.js, Express.js
-- **Database:** PostgreSQL
-- **API Integration:** Axios
+Four tables - `users`, `products`, `orders`, `order_items` - defined in [db/schema.sql](db/schema.sql).
+The app creates them and seeds the products on first use.
 
-## Getting Started
+## Run locally
 
-### Prerequisites
+```bash
+npm install
+cp .env.example .env   # then fill in the values
+npm run dev
+```
 
-Ensure you have the following installed:
+Open http://localhost:8000. `ADMIN_EMAIL` and `ADMIN_PASSWORD` create the staff account.
 
-- Node.js
-- PostgreSQL
+## Test
 
-### Installation
+```bash
+TEST_DATABASE_URL=postgres://localhost:5432/bakery_test npm test
+```
 
-1. Clone the repository:
+Without `TEST_DATABASE_URL` the database tests are skipped. Use an empty database.
 
-    ```bash
-    git clone https://github.com/77sauravkr/DBMS_bakery_management.git
-    cd DBMS_bakery_management
-    ```
+## Deploy (Vercel)
 
-2. Install the dependencies:
-
-    ```bash
-    npm install
-    ```
-
-3. Set up the PostgreSQL database:
-
-    - Create a database named `bakery_db`.
-    - Update the database configuration in `.env` with your PostgreSQL credentials.
-
-4. Run the application:
-
-    ```bash
-    npm start
-    ```
-
-5. Open your browser and navigate to `http://localhost:3000`.
+Set `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `vercel deploy --prod`.
+Without `DATABASE_URL` the shop still loads, but login and ordering are unavailable.
