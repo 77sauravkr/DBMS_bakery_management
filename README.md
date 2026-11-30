@@ -7,13 +7,61 @@ Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL
 - Shop page with product popup and a cart that persists in the browser
 - Sign up and login (bcrypt password hashes, signed cookie session)
 - Checkout with prices computed on the server inside a transaction
-- Order history for customers
-- Admin dashboard: totals, order status updates, price and availability
+- Stock tracking: ordering reduces stock atomically, cancelling returns it
+- Optional pickup time, order history, cancel while pending
+- Admin dashboard: totals, 7-day sales, best sellers, order status, price and stock, new products
+- Login attempts limited per email and address
 
 ## Database
 
-Four tables - `users`, `products`, `orders`, `order_items` - defined in [db/schema.sql](db/schema.sql).
-The app creates them and seeds the products on first use.
+Defined in [db/schema.sql](db/schema.sql). The app creates and upgrades it on first use.
+
+```mermaid
+erDiagram
+  users ||--o{ orders : places
+  orders ||--|{ order_items : contains
+  products ||--o{ order_items : "appears in"
+  users {
+    int id PK
+    text name
+    text phone
+    text email UK
+    text password_hash
+    boolean is_admin
+  }
+  products {
+    int id PK
+    text name
+    int price_cents
+    text image
+    boolean available
+    int stock
+  }
+  orders {
+    int id PK
+    int user_id FK
+    text status
+    int total_cents
+    timestamptz pickup_at
+    timestamptz created_at
+  }
+  order_items {
+    int order_id PK, FK
+    int product_id PK, FK
+    int quantity
+    int price_cents
+  }
+```
+
+`login_failures` stores recent failed logins. Reporting uses two views, `product_sales` and `daily_sales`.
+
+DBMS concepts used:
+
+- **Normalisation:** order lines live in `order_items`; the price paid is stored per line because product prices change.
+- **Constraints:** primary, foreign and unique keys, plus `CHECK` on status, quantity, price and stock.
+- **Transactions:** an order and its stock changes succeed or fail together.
+- **Concurrency:** `UPDATE ... WHERE stock >= quantity` stops two buyers taking the last loaf.
+- **Views, indexes, joins and aggregates** drive the dashboard and order lists.
 
 ## Run locally
 

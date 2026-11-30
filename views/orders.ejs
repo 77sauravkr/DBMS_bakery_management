@@ -4,14 +4,20 @@
   <p>No orders yet. <a href="/#favorite">Order some bread.</a></p>
 <% } else { %>
   <div class="scroll"><table>
-    <tr><th>#</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th></tr>
+    <tr><th>#</th><th>Date</th><th>Items</th><th>Total</th><th>Pickup</th><th>Status</th><th></th></tr>
     <% orders.forEach((o) => { %>
       <tr>
         <td><%= o.id %></td>
-        <td><%= o.created_at.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
+        <td><%= when(o.created_at) %></td>
         <td><%= o.items %></td>
         <td><%= money(o.total_cents) %></td>
+        <td><%= o.pickup_at ? when(o.pickup_at) : '-' %></td>
         <td><span class="tag <%= o.status %>"><%= o.status %></span></td>
+        <td>
+          <% if (o.status === 'pending') { %>
+            <form action="/orders/<%= o.id %>/cancel" method="POST"><button type="submit">Cancel</button></form>
+          <% } %>
+        </td>
       </tr>
     <% }) %>
   </table></div>

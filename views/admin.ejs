@@ -7,6 +7,22 @@
   <div><span>Customers</span><strong><%= stats.customers %></strong></div>
 </div>
 
+<h2>Last 7 days</h2>
+<% if (!daily.length) { %><p>No sales yet.</p><% } else { %>
+<div class="scroll"><table>
+  <tr><th>Day</th><th>Orders</th><th>Value</th></tr>
+  <% daily.forEach((d) => { %><tr><td><%= d.label %></td><td><%= d.orders %></td><td><%= money(d.revenue_cents) %></td></tr><% }) %>
+</table></div>
+<% } %>
+
+<h2>Best sellers</h2>
+<% if (!best.length) { %><p>No sales yet.</p><% } else { %>
+<div class="scroll"><table>
+  <tr><th>Bread</th><th>Sold</th><th>Value</th></tr>
+  <% best.forEach((b) => { %><tr><td><%= b.name %></td><td><%= b.units %></td><td><%= money(b.revenue_cents) %></td></tr><% }) %>
+</table></div>
+<% } %>
+
 <h2>Orders</h2>
 <% if (!orders.length) { %><p>No orders yet.</p><% } else { %>
 <div class="scroll"><table>
@@ -14,16 +30,19 @@
   <% orders.forEach((o) => { %>
     <tr>
       <td><%= o.id %></td>
-      <td><%= o.customer %><br /><small><%= o.phone %></small></td>
+      <td><%= o.customer %><br /><small><%= o.phone %></small>
+        <% if (o.pickup_at) { %><br /><small>Pickup: <%= when(o.pickup_at) %></small><% } %></td>
       <td><%= o.items %></td>
       <td><%= money(o.total_cents) %></td>
       <td>
+        <% if (o.status === 'cancelled') { %><span class="tag cancelled">cancelled</span><% } else { %>
         <form action="/admin/orders/<%= o.id %>" method="POST" class="inline">
           <select name="status" aria-label="Status of order <%= o.id %>">
             <% statuses.forEach((s) => { %><option <%= s === o.status ? 'selected' : '' %>><%= s %></option><% }) %>
           </select>
           <button type="submit">Save</button>
         </form>
+        <% } %>
       </td>
     </tr>
   <% }) %>
@@ -32,13 +51,15 @@
 
 <h2>Products</h2>
 <div class="scroll"><table>
-  <tr><th>Bread</th><th>Price ($) and availability</th></tr>
+  <tr><th>Bread</th><th>Price ($), stock and availability</th></tr>
   <% products.forEach((p) => { %>
     <tr>
       <td><%= p.name %></td>
       <td>
         <form action="/admin/products/<%= p.id %>" method="POST" class="inline">
           <input type="number" name="price" step="0.01" min="0.01" value="<%= (p.price_cents / 100).toFixed(2) %>" aria-label="Price of <%= p.name %>" required />
+          <input type="number" name="stock" min="0" max="10000" value="<%= p.stock %>" aria-label="Stock of <%= p.name %>" required />
+          <% if (p.stock < 5) { %><span class="tag cancelled">low</span><% } %>
           <label><input type="checkbox" name="available" <%= p.available ? 'checked' : '' %> /> Available</label>
           <button type="submit">Save</button>
         </form>
@@ -46,4 +67,15 @@
     </tr>
   <% }) %>
 </table></div>
+
+<h2>Add a bread</h2>
+<form action="/admin/products" method="POST" class="inline">
+  <input type="text" name="name" placeholder="Name" maxlength="40" required aria-label="Name" />
+  <input type="number" name="price" step="0.01" min="0.01" placeholder="Price" required aria-label="Price" />
+  <input type="number" name="stock" min="0" max="10000" placeholder="Stock" required aria-label="Stock" />
+  <select name="image" aria-label="Picture">
+    <% images.forEach((src, i) => { %><option value="<%= src %>">Picture <%= i + 1 %></option><% }) %>
+  </select>
+  <button type="submit">Add</button>
+</form>
 <%- include('partials/page-bottom') %>

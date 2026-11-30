@@ -154,8 +154,9 @@
               <h2 class="favorite__title"><%= p.name %></h2>
               <span class="favorite__subtitle">Bread</span>
               <h3 class="favorite__price"><%= money(p.price_cents) %></h3>
+              <% if (p.stock === 0) { %><span class="sold-out">Sold out</span><% } %>
             </div>
-            <button class="favorite__button button" data-add="<%= p.id %>" aria-label="Add <%= p.name %> to cart">
+            <button class="favorite__button button" data-add="<%= p.id %>" <%= p.stock === 0 ? "disabled" : "" %> aria-label="Add <%= p.name %> to cart">
               <i class="ri-add-line"></i>
             </button>
           </article>

@@ -34,3 +34,31 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 
 CREATE INDEX IF NOT EXISTS orders_user_idx ON orders (user_id, created_at DESC);
+
+-- Upgrades for databases created by an earlier version.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 25 CHECK (stock >= 0);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS pickup_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS login_failures (
+  email      TEXT NOT NULL,
+  ip         TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_failures_idx ON login_failures (email, ip, created_at);
+
+CREATE OR REPLACE VIEW product_sales AS
+  SELECT p.id, p.name,
+         coalesce(sum(i.quantity) FILTER (WHERE o.status <> 'cancelled'), 0)::int AS units,
+         coalesce(sum(i.quantity * i.price_cents) FILTER (WHERE o.status <> 'cancelled'), 0)::int AS revenue_cents
+    FROM products p
+    LEFT JOIN order_items i ON i.product_id = p.id
+    LEFT JOIN orders o ON o.id = i.order_id
+   GROUP BY p.id;
+
+CREATE OR REPLACE VIEW daily_sales AS
+  SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS day,
+         count(*)::int AS orders,
+         sum(total_cents)::int AS revenue_cents
+    FROM orders
+   WHERE status <> 'cancelled'
+   GROUP BY day;

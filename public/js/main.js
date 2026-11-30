@@ -167,6 +167,8 @@ document.querySelector(".favorite__container").addEventListener("click", (event)
   document.getElementById("popupTitle").textContent = selected.name;
   document.getElementById("popupPrice").textContent = `$${(selected.price_cents / 100).toFixed(2)}`;
   popupQty.textContent = 1;
+  document.getElementById("popupAdd").disabled = selected.stock === 0;
+  document.getElementById("popupAdd").textContent = selected.stock === 0 ? "Sold out" : "Add to Cart";
   popup.style.display = "flex";
 });
 
@@ -174,7 +176,7 @@ document.getElementById("popupMinus").addEventListener("click", () => {
   popupQty.textContent = Math.max(1, Number(popupQty.textContent) - 1);
 });
 document.getElementById("popupPlus").addEventListener("click", () => {
-  popupQty.textContent = Math.min(50, Number(popupQty.textContent) + 1);
+  popupQty.textContent = Math.max(1, Math.min(50, selected.stock, Number(popupQty.textContent) + 1));
 });
 document.getElementById("popupAdd").addEventListener("click", () => {
   addToCart(selected.id, Number(popupQty.textContent));

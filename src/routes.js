@@ -4,6 +4,24 @@ const db = require("./db");
 
 const router = express.Router();
 const STATUSES = ["pending", "baking", "ready", "delivered", "cancelled"];
+const IMAGES = [1, 2, 3, 4, 5, 6].map((n) => `/img/favorite-bread-${n}.png`);
+const MAX_FAILURES = 5;
+
+const toCents = (value) => {
+  const cents = Math.round(Number(value) * 100);
+  return cents > 0 && cents <= 1000000 ? cents : null;
+};
+const toStock = (value) => {
+  const stock = Number(value);
+  return value !== "" && Number.isInteger(stock) && stock >= 0 && stock <= 10000 ? stock : null;
+};
+// The picker sends local bakery time without a zone, so read it as India time.
+const toPickup = (value) => {
+  if (!value) return null;
+  const date = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? new Date(`${value}:00+05:30`) : null;
+  const ahead = date ? date.getTime() - Date.now() : NaN;
+  return ahead > 0 && ahead <= 14 * 24 * 60 * 60 * 1000 ? date : undefined;
+};
 
 const wrap = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 const clean = (value) => (typeof value === "string" ? value.trim() : "");
@@ -46,10 +64,21 @@ router.get("/login", (req, res) => {
 router.post("/login", wrap(async (req, res) => {
   const email = clean(req.body.email).toLowerCase();
   const password = typeof req.body.password === "string" ? req.body.password : "";
+  const key = [email.slice(0, 200), req.ip || ""];
+  const recent = await db.query(
+    "SELECT count(*)::int AS n FROM login_failures WHERE email = $1 AND ip = $2 AND created_at > now() - interval '15 minutes'",
+    key
+  );
+  if (recent.rows[0].n >= MAX_FAILURES) {
+    return res.status(429).render("login", { error: "Too many attempts. Try again in 15 minutes." });
+  }
   const { rows } = await db.query("SELECT * FROM users WHERE email = $1", [email]);
   if (!rows[0] || !(await bcrypt.compare(password, rows[0].password_hash))) {
+    await db.query("DELETE FROM login_failures WHERE created_at < now() - interval '1 day'");
+    await db.query("INSERT INTO login_failures (email, ip) VALUES ($1, $2)", key);
     return res.status(401).render("login", { error: "Invalid email or password" });
   }
+  await db.query("DELETE FROM login_failures WHERE email = $1 AND ip = $2", key);
   signIn(req, rows[0]);
   res.redirect(rows[0].is_admin ? "/admin" : "/");
 }));
@@ -91,7 +120,16 @@ router.post("/api/orders", requireLogin, wrap(async (req, res) => {
     items.every((i) => i && Number.isInteger(i.productId) && Number.isInteger(i.quantity) && i.quantity >= 1 && i.quantity <= 50) &&
     new Set(items.map((i) => i.productId)).size === items.length;
   if (!valid) return res.status(400).json({ message: "Your cart is empty or invalid." });
-  res.status(201).json({ orderId: await db.createOrder(req.session.user.id, items) });
+  const pickupAt = toPickup(req.body.pickupAt);
+  if (pickupAt === undefined) return res.status(400).json({ message: "Pick a time within the next 14 days." });
+  res.status(201).json({ orderId: await db.createOrder(req.session.user.id, items, pickupAt) });
+}));
+
+router.post("/orders/:id/cancel", requireLogin, wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.sendStatus(400);
+  await db.cancelOwnOrder(id, req.session.user.id);
+  res.redirect("/orders");
 }));
 
 router.get("/orders", requireLogin, wrap(async (req, res) => {
@@ -106,8 +144,16 @@ router.get("/admin", requireAdmin, wrap(async (req, res) => {
             (SELECT count(*) FROM users WHERE NOT is_admin) AS customers
        FROM orders`
   );
+  const best = await db.query("SELECT * FROM product_sales WHERE units > 0 ORDER BY units DESC, name LIMIT 5");
+  const daily = await db.query(
+    `SELECT to_char(day, 'DD Mon') AS label, orders, revenue_cents FROM daily_sales
+      WHERE day > (now() AT TIME ZONE 'Asia/Kolkata')::date - 7 ORDER BY day DESC`
+  );
   res.render("admin", {
     stats: stats.rows[0],
+    best: best.rows,
+    daily: daily.rows,
+    images: IMAGES,
     orders: await db.listOrders(),
     products: await db.listProducts(),
     statuses: STATUSES,
@@ -117,16 +163,29 @@ router.get("/admin", requireAdmin, wrap(async (req, res) => {
 router.post("/admin/orders/:id", requireAdmin, wrap(async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || !STATUSES.includes(req.body.status)) return res.sendStatus(400);
-  await db.query("UPDATE orders SET status = $1 WHERE id = $2", [req.body.status, id]);
+  await db.setOrderStatus(id, req.body.status);
+  res.redirect("/admin");
+}));
+
+router.post("/admin/products", requireAdmin, wrap(async (req, res) => {
+  const name = clean(req.body.name);
+  const priceCents = toCents(req.body.price);
+  const stock = toStock(req.body.stock);
+  if (!name || name.length > 40 || !priceCents || stock === null || !IMAGES.includes(req.body.image)) {
+    return res.sendStatus(400);
+  }
+  await db.addProduct({ name, priceCents, stock, image: req.body.image });
   res.redirect("/admin");
 }));
 
 router.post("/admin/products/:id", requireAdmin, wrap(async (req, res) => {
   const id = Number(req.params.id);
-  const cents = Math.round(Number(req.body.price) * 100);
-  if (!Number.isInteger(id) || !(cents > 0 && cents <= 1000000)) return res.sendStatus(400);
-  await db.query("UPDATE products SET price_cents = $1, available = $2 WHERE id = $3", [
+  const cents = toCents(req.body.price);
+  const stock = toStock(req.body.stock);
+  if (!Number.isInteger(id) || !cents || stock === null) return res.sendStatus(400);
+  await db.query("UPDATE products SET price_cents = $1, stock = $2, available = $3 WHERE id = $4", [
     cents,
+    stock,
     req.body.available === "on",
     id,
   ]);

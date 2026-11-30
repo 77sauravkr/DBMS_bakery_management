@@ -14,4 +14,5 @@ module.exports = names.map(([name, priceCents], i) => ({
   price_cents: priceCents,
   image: `/img/favorite-bread-${i + 1}.png`,
   available: true,
+  stock: 25,
 }));

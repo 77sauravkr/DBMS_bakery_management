@@ -7,7 +7,7 @@ a { color: #f5a34a; }
 .top .brand { font-weight: 700; color: #f5a34a; }
 main { max-width: 900px; margin: 0 auto; padding: 20px; }
 button, select, input { font: inherit; }
-button, select, input[type="number"] { background: #222; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 4px 10px; }
+button, select, input[type="number"], input[type="text"], input[type="datetime-local"] { background: #222; color: #eee; border: 1px solid #444; border-radius: 8px; padding: 4px 10px; }
 button { cursor: pointer; }
 input[type="number"] { width: 90px; }
 button.link { background: none; border: 0; padding: 0; color: #eee; }
@@ -31,3 +31,5 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #2a2a2a; 
 .tag.ready, .tag.delivered { background: #1e4d2b; }
 .tag.cancelled { background: #5a2020; }
 [hidden] { display: none !important; }
+.summary { flex-wrap: wrap; gap: 12px; }
+input { color-scheme: dark; }

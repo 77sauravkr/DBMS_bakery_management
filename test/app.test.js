@@ -79,7 +79,48 @@ test("register, order and admin flow", { skip: !process.env.TEST_DATABASE_URL },
   const dashboard = await (await call("/admin", { cookie: admin })).text();
   assert.ok(dashboard.includes("&lt;b&gt;Test"), "customer name is escaped");
   assert.strictEqual((await call(`/admin/orders/${orderId}`, { cookie: admin, form: { status: "ready" } })).status, 302);
-  assert.strictEqual((await call("/admin/products/2", { cookie: admin, form: { price: "9.5" } })).status, 302);
+  assert.strictEqual((await call("/admin/products/2", { cookie: admin, form: { price: "9.5", stock: "25" } })).status, 302);
   const products = await (await call("/api/products")).json();
   assert.deepStrictEqual([products[1].price_cents, products[1].available], [950, false]);
+});
+
+test("stock, cancel, pickup, new product and login limit", { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const person = { name: "Second", phoneno: "8888888888", email: "d@example.test", password: "long-enough-pass" };
+  const cookie = cookieOf(await call("/register", { json: person }));
+  const admin = cookieOf(await call("/login", { form: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD } }));
+  const stockOf = async (id) => (await (await call("/api/products")).json()).find((p) => p.id === id).stock;
+  const order = (quantity, extra) => call("/api/orders", { cookie, json: { items: [{ productId: 4, quantity }], ...extra } });
+
+  await call("/admin/products/4", { cookie: admin, form: { price: "5", stock: "3", available: "on" } });
+  assert.strictEqual((await order(4)).status, 409);
+  assert.strictEqual(await stockOf(4), 3);
+
+  // Two buyers race for the last loaves: only one may win.
+  const race = await Promise.all([order(2), order(2)]);
+  assert.deepStrictEqual(race.map((r) => r.status).sort(), [201, 409]);
+  assert.strictEqual(await stockOf(4), 1);
+  const { orderId } = await race.find((r) => r.status === 201).json();
+
+  const other = cookieOf(await call("/register", { json: { ...person, email: "e@example.test" } }));
+  assert.strictEqual((await call(`/orders/${orderId}/cancel`, { cookie: other, form: {} })).status, 409);
+  assert.strictEqual((await call(`/orders/${orderId}/cancel`, { cookie, form: {} })).status, 302);
+  assert.strictEqual((await call(`/orders/${orderId}/cancel`, { cookie, form: {} })).status, 409);
+  assert.strictEqual((await call(`/admin/orders/${orderId}`, { cookie: admin, form: { status: "ready" } })).status, 409);
+  assert.strictEqual(await stockOf(4), 3, "stock is returned once");
+
+  assert.strictEqual((await order(1, { pickupAt: "2001-01-01T10:00" })).status, 400);
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  assert.strictEqual((await order(1, { pickupAt: tomorrow })).status, 201);
+
+  const added = { name: "Brioche", price: "4.5", stock: "10", image: "/img/favorite-bread-1.png" };
+  assert.strictEqual((await call("/admin/products", { cookie, form: added })).status, 403);
+  assert.strictEqual((await call("/admin/products", { cookie: admin, form: { ...added, image: "https://evil.test/x.png" } })).status, 400);
+  assert.strictEqual((await call("/admin/products", { cookie: admin, form: added })).status, 302);
+  assert.strictEqual(await stockOf(7), 10);
+  const dashboard = await (await call("/admin", { cookie: admin })).text();
+  assert.match(dashboard, /Best sellers[\s\S]*Multigrain/);
+
+  const wrong = () => call("/login", { form: { email: person.email, password: "nope" } });
+  for (let i = 0; i < 5; i++) assert.strictEqual((await wrong()).status, 401);
+  assert.strictEqual((await wrong()).status, 429);
 });

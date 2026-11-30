@@ -46,7 +46,11 @@ async function getPool() {
     error.status = 503;
     throw error;
   }
-  if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 3 });
+  if (!pool) pool = new Pool({
+    // pg already treats "require" as full verification; saying so silences its warning.
+    connectionString: process.env.DATABASE_URL.replace("sslmode=require", "sslmode=verify-full"),
+    max: 3,
+  });
   if (!ready) {
     ready = init().catch((error) => {
       ready = undefined;
@@ -70,34 +74,15 @@ async function listProducts() {
   }
 }
 
-async function createOrder(userId, items) {
+const fail = (status, message) => Object.assign(new Error(message), { status });
+
+async function transaction(work) {
   const client = await (await getPool()).connect();
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query(
-      "SELECT id, price_cents FROM products WHERE id = ANY($1) AND available",
-      [items.map((i) => i.productId)]
-    );
-    if (rows.length !== items.length) {
-      const error = new Error("Some items are no longer available. Please update your cart.");
-      error.status = 409;
-      throw error;
-    }
-    const price = new Map(rows.map((r) => [r.id, r.price_cents]));
-    const total = items.reduce((sum, i) => sum + price.get(i.productId) * i.quantity, 0);
-    const order = await client.query(
-      "INSERT INTO orders (user_id, total_cents) VALUES ($1, $2) RETURNING id",
-      [userId, total]
-    );
-    const orderId = order.rows[0].id;
-    for (const i of items) {
-      await client.query(
-        "INSERT INTO order_items (order_id, product_id, quantity, price_cents) VALUES ($1, $2, $3, $4)",
-        [orderId, i.productId, i.quantity, price.get(i.productId)]
-      );
-    }
+    const result = await work(client);
     await client.query("COMMIT");
-    return orderId;
+    return result;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -106,10 +91,76 @@ async function createOrder(userId, items) {
   }
 }
 
+const createOrder = (userId, items, pickupAt) =>
+  transaction(async (client) => {
+    const lines = [];
+    // A fixed lock order keeps two overlapping orders from deadlocking.
+    for (const item of [...items].sort((a, b) => a.productId - b.productId)) {
+      // Checking and reducing stock in one statement stops two buyers taking the last loaf.
+      const { rows } = await client.query(
+        `UPDATE products SET stock = stock - $2
+          WHERE id = $1 AND available AND stock >= $2
+          RETURNING price_cents`,
+        [item.productId, item.quantity]
+      );
+      if (!rows[0]) throw fail(409, "Some items are sold out or low on stock. Please update your cart.");
+      lines.push({ ...item, price: rows[0].price_cents });
+    }
+    const total = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
+    const order = await client.query(
+      "INSERT INTO orders (user_id, total_cents, pickup_at) VALUES ($1, $2, $3) RETURNING id",
+      [userId, total, pickupAt]
+    );
+    const orderId = order.rows[0].id;
+    for (const l of lines) {
+      await client.query(
+        "INSERT INTO order_items (order_id, product_id, quantity, price_cents) VALUES ($1, $2, $3, $4)",
+        [orderId, l.productId, l.quantity, l.price]
+      );
+    }
+    return orderId;
+  });
+
+const restock = (client, orderId) =>
+  client.query(
+    `UPDATE products p SET stock = p.stock + i.quantity
+       FROM order_items i WHERE i.order_id = $1 AND i.product_id = p.id`,
+    [orderId]
+  );
+
+// Cancelled is final, so stock is returned exactly once.
+const setOrderStatus = (orderId, status) =>
+  transaction(async (client) => {
+    const { rowCount } = await client.query(
+      "UPDATE orders SET status = $2 WHERE id = $1 AND status <> 'cancelled'",
+      [orderId, status]
+    );
+    if (!rowCount) throw fail(409, "That order does not exist or is already cancelled.");
+    if (status === "cancelled") await restock(client, orderId);
+  });
+
+// A customer may cancel only their own order, and only before baking starts.
+const cancelOwnOrder = (orderId, userId) =>
+  transaction(async (client) => {
+    const { rowCount } = await client.query(
+      "UPDATE orders SET status = 'cancelled' WHERE id = $1 AND user_id = $2 AND status = 'pending'",
+      [orderId, userId]
+    );
+    if (!rowCount) throw fail(409, "This order can no longer be cancelled.");
+    await restock(client, orderId);
+  });
+
+const addProduct = ({ name, priceCents, stock, image }) =>
+  query(
+    `INSERT INTO products (id, name, price_cents, stock, image)
+     SELECT coalesce(max(id), 0) + 1, $1, $2, $3, $4 FROM products`,
+    [name, priceCents, stock, image]
+  );
+
 // Orders with their items; pass a userId to limit to one customer.
 async function listOrders(userId) {
   const { rows } = await query(
-    `SELECT o.id, o.status, o.total_cents, o.created_at, u.name AS customer, u.phone,
+    `SELECT o.id, o.status, o.total_cents, o.created_at, o.pickup_at, u.name AS customer, u.phone,
             string_agg(p.name || ' x ' || i.quantity, ', ' ORDER BY p.id) AS items
        FROM orders o
        JOIN users u ON u.id = o.user_id
@@ -129,4 +180,4 @@ const close = async () => {
   pool = ready = undefined;
 };
 
-module.exports = { configured, query, listProducts, createOrder, listOrders, close };
+module.exports = { configured, query, listProducts, createOrder, setOrderStatus, cancelOwnOrder, addProduct, listOrders, close };
