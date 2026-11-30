@@ -4,7 +4,27 @@ Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL
 
 **Live:** https://bakery-management-sigma.vercel.app · **Demo video and screenshots:** https://bakery-management-sigma.vercel.app/demo
 
-![Home page](public/demo/shots/01-home.jpg)
+## Demo
+
+![Shop, product, cart, order, UPI QR and admin dashboard](docs/demo.gif)
+
+| Shop | Admin dashboard |
+|---|---|
+| <img src="public/demo/shots/01-home.jpg" width="420" alt="Home page"> | <img src="public/demo/shots/11-dashboard.jpg" width="420" alt="Admin dashboard"> |
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Routes](#routes)
+- [Database](#database)
+- [Security](#security)
+- [Run locally](#run-locally)
+- [Test](#test)
+- [Deploy](#deploy-vercel)
+- [Troubleshooting](#troubleshooting)
+- [Limitations](#limitations)
 
 ## Features
 
@@ -18,6 +38,83 @@ Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL
 - Prices in rupees, UPI QR for unpaid orders (staff confirm the payment)
 - Password reset by email, with one-time links that expire
 - Product photo upload (stored in PostgreSQL), CSV export of orders
+
+## How it works
+
+### From cart to delivery
+
+```mermaid
+flowchart TD
+    A[Browse breads] --> B["Add to cart (kept in the browser)"]
+    B --> C{Logged in?}
+    C -->|No| D[Sign up or log in]
+    D --> E
+    C -->|Yes| E["Place order, pickup time optional"]
+    E --> F[pending]
+    F --> G[baking]
+    G --> H[ready]
+    H --> I[delivered]
+    F -->|customer or staff cancels| X["cancelled: stock returned"]
+```
+
+### Placing an order
+
+```mermaid
+sequenceDiagram
+    actor U as Customer
+    participant S as Express
+    participant P as PostgreSQL
+    U->>S: POST /api/orders (product ids and quantities)
+    S->>S: Session and input checks
+    S->>P: BEGIN
+    loop Each item, in product id order
+        S->>P: UPDATE stock only if enough is left
+    end
+    alt Every item available
+        S->>P: Insert order and order lines with server prices
+        S->>P: COMMIT
+        S-->>U: 201 order id
+    else Something sold out
+        S->>P: ROLLBACK
+        S-->>U: 409 update your cart
+    end
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+    B["Browser: EJS pages, cart in localStorage"] --> V["Vercel function: api/index.js"]
+    V --> A["Express app: app.js, src/routes.js"]
+    A --> D["src/db.js: queries and transactions"]
+    D --> P[(PostgreSQL)]
+    A -->|optional| M["Resend: reset emails"]
+    A -->|optional| Q["UPI QR code"]
+```
+
+| Path | Role |
+|---|---|
+| `app.js` | Express setup, signed cookie session, security headers, errors |
+| `src/routes.js` | Pages, API, login limits, validation, admin actions |
+| `src/db.js` | Connection pool, schema setup, order transactions |
+| `src/products.js` | Starting catalogue |
+| `src/mail.js` | Password reset email |
+| `src/csv.js` | CSV export that spreadsheet apps cannot run as formulas |
+| `db/schema.sql` | Tables, constraints, indexes, views |
+| `views/` | EJS templates |
+| `public/` | CSS, scripts, images, demo page |
+| `demo/` | Records the demo video and screenshots |
+
+## Routes
+
+| Route | Who | Purpose |
+|---|---|---|
+| `/`, `/cart` | Anyone | Shop and cart |
+| `/register`, `/login`, `/logout`, `/forgot`, `/reset` | Anyone | Accounts |
+| `GET /api/products` | Anyone | Catalogue as JSON |
+| `POST /api/orders` | Customer | Place an order |
+| `/orders`, `/orders/:id/pay`, `/orders/:id/cancel` | Customer | History, UPI QR, cancel while pending |
+| `/admin` and `/admin/...` | Staff | Dashboard, order status, paid flag, products, photos, CSV |
 
 ## Database
 
@@ -71,6 +168,15 @@ DBMS concepts used:
 - **Concurrency:** `UPDATE ... WHERE stock >= quantity` stops two buyers taking the last loaf.
 - **Views, indexes, joins and aggregates** drive the dashboard and order lists.
 
+## Security
+
+- Passwords hashed with bcrypt; session is a signed, HTTP-only, SameSite cookie, secure in production.
+- Admin rights are checked in the database on every request.
+- Five failed logins for an email and address block further tries for 15 minutes.
+- Prices and totals come from the server, never from the browser.
+- Reset links are random, stored only as hashes, work once and expire after 30 minutes.
+- Uploaded photos must be JPG, PNG or WebP by content, up to 500 KB.
+
 ## Optional settings
 
 | Variable | Turns on |
@@ -108,3 +214,19 @@ The database is wiped, so its name must contain "demo". Needs ffmpeg and Playwri
 
 Set `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `vercel deploy --prod`.
 Without `DATABASE_URL` the shop still loads, but login and ordering are unavailable.
+
+## Troubleshooting
+
+| Problem | What to try |
+|---|---|
+| "Ordering is not available yet" | Set `DATABASE_URL` |
+| Logged out after every restart | Set `SESSION_SECRET` |
+| No staff account | Set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then restart |
+| No "Forgot password" link | Needs `RESEND_API_KEY`, `MAIL_FROM` and `APP_URL` |
+| No UPI QR | Set `UPI_ID` |
+
+## Limitations
+
+- Payments are not verified automatically: staff mark an order as paid.
+- Order status does not update live; reload the page.
+- Product photos are stored in the database, which suits a small catalogue.
