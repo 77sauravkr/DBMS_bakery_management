@@ -91,6 +91,7 @@ test("register, order and admin flow", { skip: !process.env.TEST_DATABASE_URL },
   const admin = cookieOf(login);
   const dashboard = await (await call("/admin", { cookie: admin })).text();
   assert.ok(dashboard.includes("&lt;b&gt;Test"), "customer name is escaped");
+  assert.match(dashboard, /Customers<\/span><strong>1</);
   assert.strictEqual((await call(`/admin/orders/${orderId}`, { cookie: admin, form: { status: "ready" } })).status, 302);
   assert.strictEqual((await call("/admin/products/2", { cookie: admin, form: { price: "9.5", stock: "25" } })).status, 302);
   const products = await (await call("/api/products")).json();

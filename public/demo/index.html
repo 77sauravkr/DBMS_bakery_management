@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demo - Happy Belly Bakes</title>
+    <link rel="shortcut icon" href="/img/favicon.png" type="image/x-icon" />
+    <link rel="stylesheet" href="/css/pages.css" />
+    <style>
+      main { max-width: 1100px; }
+      video, figure img { width: 100%; border-radius: 12px; border: 1px solid #2a2a2a; display: block; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+      .grid.phone { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+      figure { margin: 0; }
+      figcaption { color: #bbb; font-size: 0.9rem; padding-top: 6px; }
+    </style>
+  </head>
+  <body>
+    <header class="top"><a href="/" class="brand">Happy Belly Bakes</a><nav><a href="/">Open the shop</a><a href="https://github.com/77sauravkr/DBMS_bakery_management">Code</a></nav></header>
+    <main>
+      <h1>Demo</h1>
+      <p>A bakery shop and order manager built with Node.js, Express, EJS and PostgreSQL. Everything below is recorded from the app with sample people and orders.</p>
+      <video controls preload="metadata" poster="/demo/shots/01-home.jpg" src="/demo/bakery-demo.mp4"></video>
+      <h2>Customer</h2>
+      <div class="grid">
+        <figure><a href="/demo/shots/01-home.jpg"><img src="/demo/shots/01-home.jpg" alt="Home page" loading="lazy" /></a><figcaption>Home page</figcaption></figure>
+        <figure><a href="/demo/shots/02-favourites.jpg"><img src="/demo/shots/02-favourites.jpg" alt="Breads with price and stock from the database" loading="lazy" /></a><figcaption>Breads with price and stock from the database</figcaption></figure>
+        <figure><a href="/demo/shots/03-product.jpg"><img src="/demo/shots/03-product.jpg" alt="Product popup with quantity" loading="lazy" /></a><figcaption>Product popup with quantity</figcaption></figure>
+        <figure><a href="/demo/shots/04-login.jpg"><img src="/demo/shots/04-login.jpg" alt="Login" loading="lazy" /></a><figcaption>Login</figcaption></figure>
+        <figure><a href="/demo/shots/05-sign-up.jpg"><img src="/demo/shots/05-sign-up.jpg" alt="Sign up" loading="lazy" /></a><figcaption>Sign up</figcaption></figure>
+        <figure><a href="/demo/shots/06-cart.jpg"><img src="/demo/shots/06-cart.jpg" alt="Cart with optional pickup time" loading="lazy" /></a><figcaption>Cart with optional pickup time</figcaption></figure>
+        <figure><a href="/demo/shots/07-order-placed.jpg"><img src="/demo/shots/07-order-placed.jpg" alt="Order placed" loading="lazy" /></a><figcaption>Order placed</figcaption></figure>
+        <figure><a href="/demo/shots/08-my-orders.jpg"><img src="/demo/shots/08-my-orders.jpg" alt="My orders" loading="lazy" /></a><figcaption>My orders</figcaption></figure>
+        <figure><a href="/demo/shots/09-upi-qr.jpg"><img src="/demo/shots/09-upi-qr.jpg" alt="UPI QR (demo ID, not payable)" loading="lazy" /></a><figcaption>UPI QR (demo ID, not payable)</figcaption></figure>
+        <figure><a href="/demo/shots/10-cancelled.jpg"><img src="/demo/shots/10-cancelled.jpg" alt="Cancel a pending order" loading="lazy" /></a><figcaption>Cancel a pending order</figcaption></figure>
+      </div>
+      <h2>Admin</h2>
+      <div class="grid">
+        <figure><a href="/demo/shots/11-dashboard.jpg"><img src="/demo/shots/11-dashboard.jpg" alt="Totals, daily sales, best sellers" loading="lazy" /></a><figcaption>Totals, daily sales, best sellers</figcaption></figure>
+        <figure><a href="/demo/shots/12-orders.jpg"><img src="/demo/shots/12-orders.jpg" alt="All orders and CSV download" loading="lazy" /></a><figcaption>All orders and CSV download</figcaption></figure>
+        <figure><a href="/demo/shots/13-order-updated.jpg"><img src="/demo/shots/13-order-updated.jpg" alt="Payment and status updated" loading="lazy" /></a><figcaption>Payment and status updated</figcaption></figure>
+        <figure><a href="/demo/shots/14-products.jpg"><img src="/demo/shots/14-products.jpg" alt="Price, stock and availability" loading="lazy" /></a><figcaption>Price, stock and availability</figcaption></figure>
+        <figure><a href="/demo/shots/15-photo-upload.jpg"><img src="/demo/shots/15-photo-upload.jpg" alt="Product photo upload" loading="lazy" /></a><figcaption>Product photo upload</figcaption></figure>
+        <figure><a href="/demo/shots/16-add-bread.jpg"><img src="/demo/shots/16-add-bread.jpg" alt="Add a bread" loading="lazy" /></a><figcaption>Add a bread</figcaption></figure>
+        <figure><a href="/demo/shots/17-shop-updated.jpg"><img src="/demo/shots/17-shop-updated.jpg" alt="The shop after the changes" loading="lazy" /></a><figcaption>The shop after the changes</figcaption></figure>
+      </div>
+      <h2>On a phone</h2>
+      <div class="grid phone">
+        <figure><a href="/demo/shots/18-mobile-home.jpg"><img src="/demo/shots/18-mobile-home.jpg" alt="Home" loading="lazy" /></a><figcaption>Home</figcaption></figure>
+        <figure><a href="/demo/shots/19-mobile-breads.jpg"><img src="/demo/shots/19-mobile-breads.jpg" alt="Breads" loading="lazy" /></a><figcaption>Breads</figcaption></figure>
+        <figure><a href="/demo/shots/20-mobile-cart.jpg"><img src="/demo/shots/20-mobile-cart.jpg" alt="Cart" loading="lazy" /></a><figcaption>Cart</figcaption></figure>
+      </div>
+    </main>
+  </body>
+</html>

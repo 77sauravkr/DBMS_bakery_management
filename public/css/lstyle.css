@@ -180,3 +180,8 @@ display: none;
 }
 
 .form-error { color: #ff8a80; min-height: 1em; margin: 0 0 8px; font-size: 13px; }
+/* The face turned away must not catch clicks. */
+.checkbox:not(:checked) ~ .card-3d-wrap .card-back,
+.checkbox:checked ~ .card-3d-wrap .card-front { pointer-events: none; }
+.checkbox:not(:checked) ~ .card-3d-wrap .card-back *,
+.checkbox:checked ~ .card-3d-wrap .card-front * { pointer-events: none; }

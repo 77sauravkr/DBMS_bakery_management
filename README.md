@@ -2,6 +2,10 @@
 
 Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL.
 
+**Live:** https://bakery-management-sigma.vercel.app · **Demo video and screenshots:** https://bakery-management-sigma.vercel.app/demo
+
+![Home page](public/demo/shots/01-home.jpg)
+
 ## Features
 
 - Shop page with product popup and a cart that persists in the browser
@@ -91,6 +95,14 @@ TEST_DATABASE_URL=postgres://localhost:5432/bakery_test npm test
 ```
 
 Without `TEST_DATABASE_URL` the database tests are skipped. Use an empty database.
+
+## Record the demo again
+
+```bash
+DEMO_DATABASE_URL=postgres://localhost:5432/bakery_demo npm run demo
+```
+
+The database is wiped, so its name must contain "demo". Needs ffmpeg and Playwright's Chromium.
 
 ## Deploy (Vercel)
 

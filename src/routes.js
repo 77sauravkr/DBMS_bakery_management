@@ -268,7 +268,7 @@ router.get("/admin", requireAdmin, wrap(async (req, res) => {
     `SELECT count(*) AS orders,
             count(*) FILTER (WHERE status IN ('pending', 'baking')) AS open,
             coalesce(sum(total_cents) FILTER (WHERE status <> 'cancelled'), 0) AS revenue,
-            (SELECT count(*) FROM users WHERE NOT is_admin) AS customers
+            (SELECT count(*) FROM users u WHERE NOT u.is_admin OR EXISTS (SELECT 1 FROM orders x WHERE x.user_id = u.id)) AS customers
        FROM orders`
   );
   const best = await db.query("SELECT * FROM product_sales WHERE units > 0 ORDER BY units DESC, name LIMIT 5");

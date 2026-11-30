@@ -1006,5 +1006,6 @@ about__img {
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 @media screen and (min-width: 1150px) { .nav__list { column-gap: 2rem; } }
 .home__social a, .footer__social a { color: var(--title-color); }
+.footer__copy a { color: var(--first-color); }
 .sold-out { color: #ff8a80; font-size: var(--small-font-size); }
 .favorite__button:disabled, .popup__button:disabled { opacity: 0.4; cursor: not-allowed; }

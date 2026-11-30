@@ -35,9 +35,11 @@
         <% if (o.pickup_at) { %><br /><small>Pickup: <%= when(o.pickup_at) %></small><% } %></td>
       <td><%= o.items %></td>
       <td><%= money(o.total_cents) %>
+        <% if (o.paid || o.status !== 'cancelled') { %>
         <form action="/admin/orders/<%= o.id %>/paid" method="POST">
-          <button type="submit" class="tag <%= o.paid ? 'ready' : '' %>" aria-label="Toggle payment of order <%= o.id %>"><%= o.paid ? 'paid' : 'mark paid' %></button>
-        </form></td>
+          <button type="submit" class="pay <%= o.paid ? 'ready' : '' %>" aria-label="Toggle payment of order <%= o.id %>"><%= o.paid ? 'paid' : 'mark paid' %></button>
+        </form>
+        <% } %></td>
       <td>
         <% if (o.status === 'cancelled') { %><span class="tag cancelled">cancelled</span><% } else { %>
         <form action="/admin/orders/<%= o.id %>" method="POST" class="inline">
