@@ -1,0 +1,8 @@
+<%- include('partials/page-top', { title: 'Pay by UPI' }) %>
+<h1>Pay <%= money(total) %> for order #<%= id %></h1>
+<p><img src="<%= qr %>" alt="UPI QR code" class="qr" /></p>
+<p>Scan with any UPI app, or <a href="<%= link %>">open your UPI app</a> on this phone.</p>
+<p>UPI ID: <strong><%= upiId %></strong></p>
+<p><small>The bakery marks your order paid after checking the payment. You can also pay at the counter.</small></p>
+<p><a href="/orders">Back to my orders</a></p>
+<%- include('partials/page-bottom') %>

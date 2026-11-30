@@ -158,9 +158,9 @@ const addProduct = ({ name, priceCents, stock, image }) =>
   );
 
 // Orders with their items; pass a userId to limit to one customer.
-async function listOrders(userId) {
+async function listOrders(userId, limit = 100) {
   const { rows } = await query(
-    `SELECT o.id, o.status, o.total_cents, o.created_at, o.pickup_at, u.name AS customer, u.phone,
+    `SELECT o.id, o.status, o.total_cents, o.created_at, o.pickup_at, o.paid, u.name AS customer, u.phone,
             string_agg(p.name || ' x ' || i.quantity, ', ' ORDER BY p.id) AS items
        FROM orders o
        JOIN users u ON u.id = o.user_id
@@ -169,15 +169,46 @@ async function listOrders(userId) {
       ${userId ? "WHERE o.user_id = $1" : ""}
       GROUP BY o.id, u.id
       ORDER BY o.created_at DESC
-      LIMIT 100`,
+      LIMIT ${limit === null ? "ALL" : Number(limit)}`,
     userId ? [userId] : []
   );
   return rows;
 }
+
+const saveImage = (productId, mime, data) =>
+  transaction(async (client) => {
+    const { rowCount } = await client.query("UPDATE products SET image = $2 WHERE id = $1", [
+      productId,
+      `/images/${productId}?v=${Date.now()}`,
+    ]);
+    if (!rowCount) throw fail(404, "No such product.");
+    await client.query(
+      `INSERT INTO product_images (product_id, mime, data) VALUES ($1, $2, $3)
+       ON CONFLICT (product_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data`,
+      [productId, mime, data]
+    );
+  });
+
+// Sets the new password, ends other sessions and uses up the link, all at once.
+const resetPassword = (tokenHash, passwordHash) =>
+  transaction(async (client) => {
+    const used = await client.query(
+      "DELETE FROM password_resets WHERE token_hash = $1 AND created_at > now() - interval '30 minutes' RETURNING user_id",
+      [tokenHash]
+    );
+    if (!used.rows[0]) throw fail(400, "This reset link is invalid or has expired.");
+    const id = used.rows[0].user_id;
+    const { rows } = await client.query(
+      "UPDATE users SET password_hash = $2, session_version = session_version + 1 WHERE id = $1 RETURNING email",
+      [id, passwordHash]
+    );
+    await client.query("DELETE FROM password_resets WHERE user_id = $1", [id]);
+    await client.query("DELETE FROM login_failures WHERE email = $1", [rows[0].email]);
+  });
 
 const close = async () => {
   if (pool) await pool.end();
   pool = ready = undefined;
 };
 
-module.exports = { configured, query, listProducts, createOrder, setOrderStatus, cancelOwnOrder, addProduct, listOrders, close };
+module.exports = { configured, query, saveImage, resetPassword, listProducts, createOrder, setOrderStatus, cancelOwnOrder, addProduct, listOrders, close };

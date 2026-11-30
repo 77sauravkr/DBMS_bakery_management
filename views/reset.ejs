@@ -1,0 +1,9 @@
+<%- include('partials/page-top', { title: 'New password' }) %>
+<h1>Set a new password</h1>
+<% if (error) { %><p role="alert"><%= error %></p><% } %>
+<form action="/reset" method="POST" class="inline">
+  <input type="hidden" name="token" value="<%= token %>" />
+  <input type="password" name="password" minlength="8" placeholder="New password (8+ characters)" autocomplete="new-password" required aria-label="New password" />
+  <button type="submit">Save password</button>
+</form>
+<%- include('partials/page-bottom') %>

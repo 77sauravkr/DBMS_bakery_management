@@ -2,7 +2,7 @@ const itemsBox = document.getElementById("items");
 const summary = document.getElementById("summary");
 const notice = document.getElementById("notice");
 const checkout = document.getElementById("checkout");
-const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+const money = (cents) => `₹${(cents / 100).toFixed(2)}`;
 let products = [];
 
 const element = (tag, props = {}, ...children) => {

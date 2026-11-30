@@ -10,7 +10,9 @@
         <td><%= o.id %></td>
         <td><%= when(o.created_at) %></td>
         <td><%= o.items %></td>
-        <td><%= money(o.total_cents) %></td>
+        <td><%= money(o.total_cents) %>
+          <% if (o.paid) { %><br /><span class="tag ready">paid</span>
+          <% } else if (upi && o.status !== 'cancelled') { %><br /><a href="/orders/<%= o.id %>/pay">Pay by UPI</a><% } %></td>
         <td><%= o.pickup_at ? when(o.pickup_at) : '-' %></td>
         <td><span class="tag <%= o.status %>"><%= o.status %></span></td>
         <td>

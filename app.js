@@ -17,7 +17,7 @@ app.disable("x-powered-by");
 app.set("trust proxy", 1);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
-app.locals.money = (cents) => `$${(Number(cents) / 100).toFixed(2)}`;
+app.locals.money = (cents) => `₹${(Number(cents) / 100).toFixed(2)}`;
 
 app.locals.when = (date) =>
   date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });

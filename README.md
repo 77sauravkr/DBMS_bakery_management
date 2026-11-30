@@ -11,6 +11,9 @@ Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL
 - Optional pickup time, order history, cancel while pending
 - Admin dashboard: totals, 7-day sales, best sellers, order status, price and stock, new products
 - Login attempts limited per email and address
+- Prices in rupees, UPI QR for unpaid orders (staff confirm the payment)
+- Password reset by email, with one-time links that expire
+- Product photo upload (stored in PostgreSQL), CSV export of orders
 
 ## Database
 
@@ -43,6 +46,7 @@ erDiagram
     text status
     int total_cents
     timestamptz pickup_at
+    boolean paid
     timestamptz created_at
   }
   order_items {
@@ -53,7 +57,7 @@ erDiagram
   }
 ```
 
-`login_failures` stores recent failed logins. Reporting uses two views, `product_sales` and `daily_sales`.
+Amounts are whole paise in the `*_cents` columns. `password_resets` keeps hashed one-time tokens and `product_images` holds uploaded photos. `login_failures` stores recent failed logins. Reporting uses two views, `product_sales` and `daily_sales`.
 
 DBMS concepts used:
 
@@ -62,6 +66,13 @@ DBMS concepts used:
 - **Transactions:** an order and its stock changes succeed or fail together.
 - **Concurrency:** `UPDATE ... WHERE stock >= quantity` stops two buyers taking the last loaf.
 - **Views, indexes, joins and aggregates** drive the dashboard and order lists.
+
+## Optional settings
+
+| Variable | Turns on |
+|---|---|
+| `UPI_ID`, `UPI_NAME` | UPI QR payments |
+| `RESEND_API_KEY`, `MAIL_FROM`, `APP_URL` | Password reset emails |
 
 ## Run locally
 

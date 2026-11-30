@@ -6,6 +6,19 @@ process.env.SESSION_SECRET = "test-secret";
 process.env.ADMIN_EMAIL = "admin@example.test";
 process.env.ADMIN_PASSWORD = "admin-test-password";
 process.env.DATABASE_URL = "";
+process.env.UPI_ID = "bakery@upi";
+process.env.RESEND_API_KEY = "test-key";
+process.env.MAIL_FROM = "shop@example.test";
+process.env.APP_URL = "http://shop.example.test";
+
+// Reset mails are captured here instead of being sent.
+const sentMail = [];
+const realFetch = global.fetch;
+global.fetch = (url, options) => {
+  if (!String(url).startsWith("https://api.resend.com")) return realFetch(url, options);
+  sentMail.push(JSON.parse(options.body));
+  return Promise.resolve(new Response("{}", { status: 200 }));
+};
 const app = require("../app");
 const db = require("../src/db");
 
@@ -70,7 +83,7 @@ test("register, order and admin flow", { skip: !process.env.TEST_DATABASE_URL },
   });
   assert.strictEqual(order.status, 201);
   const { orderId } = await order.json();
-  assert.match(await (await call("/orders", { cookie })).text(), /\$15\.00/);
+  assert.match(await (await call("/orders", { cookie })).text(), /₹150\.00/);
   assert.strictEqual((await call("/admin", { cookie })).status, 403);
 
   const login = await call("/login", { form: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD } });
@@ -123,4 +136,50 @@ test("stock, cancel, pickup, new product and login limit", { skip: !process.env.
   const wrong = () => call("/login", { form: { email: person.email, password: "nope" } });
   for (let i = 0; i < 5; i++) assert.strictEqual((await wrong()).status, 401);
   assert.strictEqual((await wrong()).status, 429);
+});
+
+test("UPI, password reset, photo upload and CSV", { skip: !process.env.TEST_DATABASE_URL }, async () => {
+  const person = { name: "=HYPERLINK(1)", phoneno: "7777777777", email: "f@example.test", password: "long-enough-pass" };
+  const cookie = cookieOf(await call("/register", { json: person }));
+  const admin = cookieOf(await call("/login", { form: { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD } }));
+  const { orderId } = await (await call("/api/orders", { cookie, json: { items: [{ productId: 3, quantity: 2 }] } })).json();
+
+  const pay = await (await call(`/orders/${orderId}/pay`, { cookie })).text();
+  assert.match(pay, /am=60\.00/);
+  assert.match(pay, /data:image\/png/);
+  assert.strictEqual((await call(`/orders/${orderId}/pay`, { cookie: admin })).status, 302, "not their order");
+  await call(`/admin/orders/${orderId}/paid`, { cookie: admin, form: {} });
+  assert.strictEqual((await call(`/orders/${orderId}/pay`, { cookie })).status, 302, "already paid");
+
+  assert.strictEqual((await call("/admin/orders.csv", { cookie })).status, 403);
+  const csv = await (await call("/admin/orders.csv", { cookie: admin })).text();
+  assert.ok(csv.includes(`"'=HYPERLINK(1)"`), "formula is neutralised");
+
+  const upload = (who, type, body) =>
+    fetch(`${base}/admin/products/3/image`, { method: "POST", redirect: "manual", headers: { cookie: who, "content-type": type }, body });
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), Buffer.alloc(20)]);
+  assert.strictEqual((await upload(cookie, "image/png", png)).status, 403);
+  assert.strictEqual((await upload(admin, "image/png", Buffer.from("<script>"))).status, 400);
+  assert.strictEqual((await upload(admin, "image/svg+xml", Buffer.from("<svg/>"))).status, 400);
+  assert.strictEqual((await upload(admin, "image/png", Buffer.alloc(600 * 1024))).status, 413);
+  assert.strictEqual((await upload(admin, "image/png", png)).status, 204);
+  const image = (await (await call("/api/products")).json())[2].image;
+  const served = await call(image);
+  assert.strictEqual(served.headers.get("content-type"), "image/png");
+  assert.deepStrictEqual(Buffer.from(await served.arrayBuffer()), png);
+
+  await call("/forgot", { form: { email: "nobody@example.test" } });
+  await call("/forgot", { form: { email: process.env.ADMIN_EMAIL } });
+  assert.strictEqual(sentMail.length, 0);
+  await call("/forgot", { form: { email: person.email } });
+  await call("/forgot", { form: { email: person.email } });
+  assert.strictEqual(sentMail.length, 1, "one mail per two minutes");
+  const token = sentMail[0].text.match(/http:\/\/shop\.example\.test\/reset\?token=([0-9a-f]{64})/)[1];
+
+  assert.strictEqual((await call("/reset", { form: { token, password: "short" } })).status, 400);
+  assert.strictEqual((await call("/reset", { form: { token, password: "a-brand-new-pass" } })).status, 200);
+  assert.strictEqual((await call("/reset", { form: { token, password: "another-new-pass" } })).status, 400);
+  assert.strictEqual((await call("/orders", { cookie })).status, 302, "old session is ended");
+  assert.strictEqual((await call("/login", { form: { email: person.email, password: person.password } })).status, 401);
+  assert.strictEqual((await call("/login", { form: { email: person.email, password: "a-brand-new-pass" } })).status, 302);
 });

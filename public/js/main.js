@@ -165,7 +165,7 @@ document.querySelector(".favorite__container").addEventListener("click", (event)
   document.getElementById("popupImg").src = selected.image;
   document.getElementById("popupImg").alt = selected.name;
   document.getElementById("popupTitle").textContent = selected.name;
-  document.getElementById("popupPrice").textContent = `$${(selected.price_cents / 100).toFixed(2)}`;
+  document.getElementById("popupPrice").textContent = `₹${(selected.price_cents / 100).toFixed(2)}`;
   popupQty.textContent = 1;
   document.getElementById("popupAdd").disabled = selected.stock === 0;
   document.getElementById("popupAdd").textContent = selected.stock === 0 ? "Sold out" : "Add to Cart";

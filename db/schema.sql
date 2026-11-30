@@ -62,3 +62,31 @@ CREATE OR REPLACE VIEW daily_sales AS
     FROM orders
    WHERE status <> 'cancelled'
    GROUP BY day;
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS product_images (
+  product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  mime       TEXT NOT NULL,
+  data       BYTEA NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY);
+
+-- One time: amounts move from dollar cents to rupee paise (a $6 loaf becomes Rs 60).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM migrations WHERE name = 'rupee-prices') THEN
+    UPDATE products SET price_cents = price_cents * 10;
+    UPDATE order_items SET price_cents = price_cents * 10;
+    UPDATE orders SET total_cents = total_cents * 10;
+    INSERT INTO migrations (name) VALUES ('rupee-prices');
+  END IF;
+END $$;

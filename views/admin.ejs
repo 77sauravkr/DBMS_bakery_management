@@ -24,6 +24,7 @@
 <% } %>
 
 <h2>Orders</h2>
+<p><a href="/admin/orders.csv">Download all orders (CSV)</a></p>
 <% if (!orders.length) { %><p>No orders yet.</p><% } else { %>
 <div class="scroll"><table>
   <tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th></tr>
@@ -33,7 +34,10 @@
       <td><%= o.customer %><br /><small><%= o.phone %></small>
         <% if (o.pickup_at) { %><br /><small>Pickup: <%= when(o.pickup_at) %></small><% } %></td>
       <td><%= o.items %></td>
-      <td><%= money(o.total_cents) %></td>
+      <td><%= money(o.total_cents) %>
+        <form action="/admin/orders/<%= o.id %>/paid" method="POST">
+          <button type="submit" class="tag <%= o.paid ? 'ready' : '' %>" aria-label="Toggle payment of order <%= o.id %>"><%= o.paid ? 'paid' : 'mark paid' %></button>
+        </form></td>
       <td>
         <% if (o.status === 'cancelled') { %><span class="tag cancelled">cancelled</span><% } else { %>
         <form action="/admin/orders/<%= o.id %>" method="POST" class="inline">
@@ -51,7 +55,7 @@
 
 <h2>Products</h2>
 <div class="scroll"><table>
-  <tr><th>Bread</th><th>Price ($), stock and availability</th></tr>
+  <tr><th>Bread</th><th>Price (₹), stock and availability</th></tr>
   <% products.forEach((p) => { %>
     <tr>
       <td><%= p.name %></td>
@@ -63,10 +67,14 @@
           <label><input type="checkbox" name="available" <%= p.available ? 'checked' : '' %> /> Available</label>
           <button type="submit">Save</button>
         </form>
+        <label class="upload">New photo (max 500 KB)
+          <input type="file" accept="image/jpeg,image/png,image/webp" data-product="<%= p.id %>" />
+        </label>
       </td>
     </tr>
   <% }) %>
 </table></div>
+<p id="uploadNotice" role="status"></p>
 
 <h2>Add a bread</h2>
 <form action="/admin/products" method="POST" class="inline">
@@ -78,4 +86,5 @@
   </select>
   <button type="submit">Add</button>
 </form>
+<script src="/js/admin.js"></script>
 <%- include('partials/page-bottom') %>

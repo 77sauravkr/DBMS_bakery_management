@@ -1,11 +1,11 @@
 // Seed catalogue. Once a database is connected, the products table is the source of truth.
 const names = [
-  ["Whole Grain", 600],
-  ["Rye", 800],
-  ["Wheat", 300],
-  ["Multigrain", 500],
-  ["Sourdough", 700],
-  ["French", 300],
+  ["Whole Grain", 6000],
+  ["Rye", 8000],
+  ["Wheat", 3000],
+  ["Multigrain", 5000],
+  ["Sourdough", 7000],
+  ["French", 3000],
 ];
 
 module.exports = names.map(([name, priceCents], i) => ({
