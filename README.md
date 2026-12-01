@@ -45,16 +45,16 @@ Bakery shop and order management built with Node.js, Express, EJS and PostgreSQL
 
 ```mermaid
 flowchart TD
-    A[Browse breads] --> B["Add to cart (kept in the browser)"]
+    A[Browse breads] --> B["Add to cart<br/>(kept in the<br/>browser)"]
     B --> C{Logged in?}
-    C -->|No| D[Sign up or log in]
+    C -->|No| D["Sign up or log<br/>in"]
     D --> E
-    C -->|Yes| E["Place order, pickup time optional"]
+    C -->|Yes| E["Place order,<br/>pickup time<br/>optional"]
     E --> F[pending]
     F --> G[baking]
     G --> H[ready]
     H --> I[delivered]
-    F -->|customer or staff cancels| X["cancelled: stock returned"]
+    F -->|customer or staff cancels| X["cancelled:<br/>stock returned"]
 ```
 
 ### Placing an order
@@ -84,11 +84,11 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    B["Browser: EJS pages, cart in localStorage"] --> V["Vercel function: api/index.js"]
-    V --> A["Express app: app.js, src/routes.js"]
-    A --> D["src/db.js: queries and transactions"]
+    B["Browser: EJS<br/>pages, cart in<br/>localStorage"] --> V["Vercel<br/>function:<br/>api/index.js"]
+    V --> A["Express app:<br/>app.js,<br/>src/routes.js"]
+    A --> D["src/db.js:<br/>queries and<br/>transactions"]
     D --> P[(PostgreSQL)]
-    A -->|optional| M["Resend: reset emails"]
+    A -->|optional| M["Resend: reset<br/>emails"]
     A -->|optional| Q["UPI QR code"]
 ```
 
